@@ -1,0 +1,10 @@
+import express from 'express';
+import { listFiles, getFile, saveFile, deleteFile, createFile } from '../controllers/fileController.js';
+import { authenticate } from '../middleware/auth.js';
+const router = express.Router();
+router.get('/list', authenticate, listFiles);
+router.get('/:path(*)', authenticate, getFile);
+router.post('/', authenticate, saveFile);
+router.post('/create', authenticate, createFile);
+router.delete('/:path(*)', authenticate, deleteFile);
+export default router;
