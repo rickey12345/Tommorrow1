@@ -1,15 +1,24 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap');
 
 :root {
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #0d0d0d;
-  --bg-hover: #1a2a1a;
-  --border: #1a2a1a;
-  --text-primary: #c8d6e5;
-  --text-secondary: #5a7a5a;
-  --text-bright: #8aff8a;
-  --accent: #3a7a3a;
-  --accent-hover: #4a9a4a;
+  --bg-primary: #020608;
+  --bg-secondary: #041110;
+  --bg-hover: rgba(0, 255, 135, 0.08);
+  --border: rgba(0, 255, 135, 0.18);
+  --text-primary: #d4ffdb;
+  --text-secondary: #86f2aa;
+  --text-bright: #ecffed;
+  --accent: #00ff87;
+  --accent-hover: #34ff9e;
+  --surface: rgba(0, 0, 0, 0.55);
+  --shadow: 0 20px 90px rgba(0, 255, 135, 0.15);
+}
+
+body {
+  font-family: 'JetBrains Mono', monospace;
+  background: radial-gradient(circle at top left, rgba(0, 255, 135, 0.08), transparent 20%),
+    radial-gradient(circle at bottom right, rgba(0, 255, 135, 0.05), transparent 18%),
+    var(--bg-primary);
 }
 
 * {

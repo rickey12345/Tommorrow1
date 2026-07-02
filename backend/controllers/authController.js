@@ -37,5 +37,17 @@ export const login = (req, res) => {
 export const profile = (req, res) => {
   const users = getUsers();
   const user = users.find(u => u.id === req.user.id);
-  res.json({ user: { id: user.id, username: user.username, email: user.email } });
+  if (!user) return res.status(404).json({ message: 'User not found' });
+  res.json({ user: { id: user.id, username: user.username, email: user.email, description: user.description || '', avatarUrl: user.avatarUrl || '', achievements: user.achievements || [] } });
+};
+
+export const updateProfile = (req, res) => {
+  const { description = '', avatarUrl = '', achievements = [] } = req.body;
+  const users = getUsers();
+  const idx = users.findIndex(u => u.id === req.user.id);
+  if (idx === -1) return res.status(404).json({ message: 'User not found' });
+  users[idx] = { ...users[idx], description, avatarUrl, achievements };
+  saveUsers(users);
+  const user = users[idx];
+  res.json({ user: { id: user.id, username: user.username, email: user.email, description: user.description, avatarUrl: user.avatarUrl, achievements: user.achievements || [] } });
 };

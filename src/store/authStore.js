@@ -52,5 +52,5 @@ export const useAuthStore = () => {
   if (state.token) {
     api.defaults.headers.common['Authorization'] = `Bearer ${state.token}`;
   }
-  return { ...state, login, register, fetchUser, logout };
+  return { ...state, login, register, fetchUser, updateProfile, logout };
 };

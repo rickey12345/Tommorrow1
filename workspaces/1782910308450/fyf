@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code Editor – Matrix Edition</title>
+
+  <!-- Cmatrix-style font -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <!-- Monaco Editor -->
+  <link rel="stylesheet" data-name="vs/editor/editor.main" href="https://cdn.jsdelivr.net/npm/monaco-editor@0.39.0/min/vs/editor/editor.main.min.css" />
+
+  <style>
+    /* ===== RESET & BASE ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', 'Cascadia Code', monospace;
+      background: #0a0a0a;
+      color: #c8d6e5;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0a0a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1a3a1a;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2a5a2a;
+    }
+
+    /* ===== TITLE BAR ===== */
+    .title-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0d0d0d;
+      padding: 4px 12px;
+      border-bottom: 1px solid #1a2a1a;
+      flex-shrink: 0;
+      user-select: none;
+      height: 32px;
+    }
+
+    .title-bar .left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: #5a7a5a;
+    }
+
+    .title-bar .left svg {
+      width: 16px;
+      height: 16px;
+      fill: #3a7a3a;
+    }
+
+    .title-bar .tabs {
+      display: flex;
+      gap: 2px;
+      flex: 1;
+      overflow-x: auto;
+      padding: 0 12px;
+    }
+
+    .title-bar .tabs span {
+      padding: 2px 12px;
+      font-size: 11px;
+      color: #5a7a5a;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+
+    .title-bar .tabs span.active {
+      color: #8aff8a;
+      border-bottom-color: #3a7a3a;
+    }
+
+    .title-bar .window-controls {
+      display: flex;
+      gap: 10px;
+      color: #3a5a3a;
+      font-size: 12px;
+    }
+
+    .title-bar .window-controls span:hover {
+      color: #8aff8a;
+      cursor: pointer;
+    }
+
+    /* ===== MAIN LAYOUT ===== */
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ===== ACTIVITY BAR ===== */
+    .activity-bar {
+      width: 48px;
+      background: #0d0d0d;
+      border-right: 1px solid #1a2a1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .activity-bar .icon {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: #3a5a3a;
+      cursor: pointer;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .activity-bar .icon svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    .activity-bar .icon:hover {
+      background: #1a2a1a;
+      color: #6aaa6a;
+    }
+
+    .activity-bar .icon.active {
+      color: #8aff8a;
+    }
+
+    .activity-bar .icon.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background: #3a7a3a;
+      border-radius: 2px;
+    }
+
+    .activity-bar .spacer {
+      flex: 1;
+    }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      width: 240px;
+      background: #0d0d0d;
+      border-right: 1px solid #1a2a1a;
+      display: none;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+      transition: width 0.2s;
+    }
+
+    .sidebar.open {
+      display: flex;
+    }
+
+    .sidebar-header {
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #1a2a1a;
+      font-size: 11px;
+      font-weight: 600;
+      color: #5a7a5a;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-header .actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .sidebar-header .actions button {
+      background: none;
+      border: none;
+      color: #3a5a3a;
+      cursor: pointer;
+      padding: 2px 4px;
+      font-size: 14px;
+    }
+
+    .sidebar-header .actions button:hover {
+      color: #8aff8a;
+    }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 0;
+    }
+
+    /* File Tree */
+    .file-tree {
+      padding: 0 8px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      color: #7a9a7a;
+      transition: all 0.15s;
+      border-left: 2px solid transparent;
+    }
+
+    .file-item:hover {
+      background: #1a2a1a;
+      color: #aaffaa;
+    }
+
+    .file-item.active {
+      background: #1a2a1a;
+      border-left-color: #3a7a3a;
+      color: #aaffaa;
+    }
+
+    .file-item .icon {
+      font-size: 14px;
+      width: 18px;
+      text-align: center;
+    }
+
+    .file-item .name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-item .actions {
+      opacity: 0;
+      transition: 0.2s;
+    }
+
+    .file-item:hover .actions {
+      opacity: 1;
+    }
+
+    .file-item .actions button {
+      background: none;
+      border: none;
+      color: #3a5a3a;
+      cursor: pointer;
+      padding: 0 4px;
+      font-size: 12px;
+    }
+
+    .file-item .actions button:hover {
+      color: #ff6b6b;
+    }
+
+    /* Folder */
+    .folder-item {
+      padding: 3px 10px;
+      cursor: pointer;
+      font-size: 13px;
+      color: #5a8a5a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-left: 2px solid transparent;
+    }
+
+    .folder-item:hover {
+      background: #1a2a1a;
+      color: #8aff8a;
+    }
+
+    .folder-children {
+      padding-left: 16px;
+    }
+
+    .folder-children .file-item {
+      padding-left: 6px;
+    }
+
+    /* ===== EDITOR ===== */
+    .editor-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #0a0a0a;
+      min-width: 0;
+    }
+
+    .editor-tabs {
+      display: flex;
+      background: #0d0d0d;
+      border-bottom: 1px solid #1a2a1a;
+      padding: 0 8px;
+      overflow-x: auto;
+      flex-shrink: 0;
+      height: 36px;
+      align-items: center;
+    }
+
+    .editor-tabs .tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: #5a7a5a;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+
+    .editor-tabs .tab.active {
+      color: #8aff8a;
+      border-bottom-color: #3a7a3a;
+      background: #0f1a0f;
+    }
+
+    .editor-tabs .tab .close {
+      color: #3a5a3a;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0 2px;
+    }
+
+    .editor-tabs .tab .close:hover {
+      color: #ff6b6b;
+    }
+
+    .editor-wrapper {
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ===== BOTTOM PANEL ===== */
+    .bottom-panel {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid #1a2a1a;
+      background: #0d0d0d;
+      flex-shrink: 0;
+      height: 0;
+      overflow: hidden;
+      transition: height 0.2s;
+    }
+
+    .bottom-panel.open {
+      height: 200px;
+    }
+
+    .bottom-panel .panel-header {
+      display: flex;
+      align-items: center;
+      padding: 4px 12px;
+      background: #0d0d0d;
+      border-bottom: 1px solid #1a2a1a;
+      flex-shrink: 0;
+      gap: 16px;
+    }
+
+    .bottom-panel .panel-header .tabs {
+      display: flex;
+      gap: 2px;
+    }
+
+    .bottom-panel .panel-header .tabs button {
+      background: none;
+      border: none;
+      color: #3a5a3a;
+      cursor: pointer;
+      padding: 2px 10px;
+      font-size: 11px;
+      font-family: inherit;
+      border-bottom: 2px solid transparent;
+    }
+
+    .bottom-panel .panel-header .tabs button.active {
+      color: #8aff8a;
+      border-bottom-color: #3a7a3a;
+    }
+
+    .bottom-panel .panel-header .close {
+      background: none;
+      border: none;
+      color: #3a5a3a;
+      cursor: pointer;
+      font-size: 14px;
+      margin-left: auto;
+    }
+
+    .bottom-panel .panel-header .close:hover {
+      color: #ff6b6b;
+    }
+
+    .bottom-panel .panel-body {
+      flex: 1;
+      padding: 8px 14px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      background: #0a0a0a;
+      color: #7a9a7a;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .bottom-panel .panel-body .output-line {
+      padding: 1px 0;
+    }
+
+    .bottom-panel .panel-body .output-line.error {
+      color: #ff6b6b;
+    }
+
+    .bottom-panel .panel-body .output-line.success {
+      color: #6aff6a;
+    }
+
+    .bottom-panel .panel-body .output-line .file-link {
+      color: #3a7a3a;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .bottom-panel .panel-body .output-line .file-link:hover {
+      color: #6aff6a;
+    }
+
+    /* ===== STATUS BAR ===== */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      background: #0d0d0d;
+      border-top: 1px solid #1a2a1a;
+      padding: 2px 16px;
+      font-size: 11px;
+      color: #3a5a3a;
+      flex-shrink: 0;
+      height: 24px;
+      align-items: center;
+    }
+
+    .status-bar .left,
+    .status-bar .right {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .status-bar .right span {
+      cursor: pointer;
+    }
+
+    .status-bar .right span:hover {
+      color: #8aff8a;
+    }
+
+    .status-bar .lang {
+      background: #1a2a1a;
+      padding: 0 10px;
+      border-radius: 3px;
+      color: #6aaa6a;
+    }
+
+    .status-bar .branch {
+      color: #3a7a3a;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .sidebar {
+        width: 180px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== TITLE BAR ===== -->
+  <div class="title-bar">
+    <div class="left">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 2L2 7v10l10 5 10-5V7l-10-5zM4 8.5l8-4 8 4-8 4-8-4z" />
+        <path d="M4 16.5v-5l8 4v5l-8-4z" />
+        <path d="M20 16.5l-8 4v-5l8-4v5z" />
+      </svg>
+      <span>MATRIX CODE</span>
+    </div>
+    <div class="tabs">
+      <span class="active">index.js</span>
+      <span>app.js</span>
+      <span>style.css</span>
+    </div>
+    <div class="window-controls">
+      <span>—</span>
+      <span>□</span>
+      <span>✕</span>
+    </div>
+  </div>
+
+  <!-- ===== MAIN ===== -->
+  <div class="main">
+
+    <!-- ACTIVITY BAR -->
+    <div class="activity-bar">
+      <button class="icon active" data-panel="explorer" title="Explorer">
+        <svg viewBox="0 0 24 24"><path d="M3 3h7l2 2h9v14H3V3z"/></svg>
+      </button>
+      <button class="icon" data-panel="search" title="Search">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      </button>
+      <button class="icon" data-panel="source" title="Source Control">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+      </button>
+      <button class="icon" data-panel="debug" title="Run & Debug">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="icon" data-panel="extensions" title="Extensions">
+        <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"/></svg>
+      </button>
+      <div class="spacer"></div>
+      <button class="icon" data-panel="terminal" title="Terminal" id="terminalToggle">
+        <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3V3zm2 2v14h14V5H5zm2 2h10v2H7V7zm0 4h6v2H7v-2zm0 4h10v2H7v-2z"/></svg>
+      </button>
+      <button class="icon" title="Settings">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </button>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar open" id="sidebar">
+      <div class="sidebar-header">
+        <span>📁 Explorer</span>
+        <div class="actions">
+          <button title="New File" id="newFileBtn">📄+</button>
+          <button title="New Folder">📁+</button>
+          <button title="Refresh">⟳</button>
+        </div>
+      </div>
+      <div class="sidebar-content" id="fileTree">
+        <!-- Files rendered by JS -->
+      </div>
+    </div>
+
+    <!-- EDITOR -->
+    <div class="editor-area">
+      <div class="editor-tabs" id="editorTabs">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="editor-wrapper" id="editorContainer"></div>
+    </div>
+
+    <!-- BOTTOM PANEL (Terminal / Output) -->
+    <div class="bottom-panel" id="bottomPanel">
+      <div class="panel-header">
+        <div class="tabs">
+          <button class="active" data-panel-tab="terminal">📟 Terminal</button>
+          <button data-panel-tab="output">📋 Output</button>
+          <button data-panel-tab="problems">⚠️ Problems</button>
+        </div>
+        <button class="close" id="closePanel">✕</button>
+      </div>
+      <div class="panel-body" id="panelBody">
+        <div class="output-line">$ <span style="color:#3a7a3a;">~</span> <span style="color:#5a7a5a;">Ready</span></div>
+        <div class="output-line">$ Type commands or click file links below</div>
+      </div>
+    </div>
+
+    <!-- STATUS BAR -->
+    <div class="status-bar">
+      <div class="left">
+        <span class="branch">🌿 main</span>
+        <span>📍 Line 1, Col 1</span>
+        <span>␣ Spaces: 2</span>
+        <span>UTF-8</span>
+      </div>
+      <div class="right">
+        <span class="lang">JavaScript</span>
+        <span>🔍</span>
+        <span>💬</span>
+        <span id="runBtn">▶️ Run</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MONACO EDITOR ===== -->
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.39.0/min/vs/loader.js"></script>
+
+  <script>
+    // ============================================================
+    // 1. FILE SYSTEM (localStorage persistent)
+    // ============================================================
+    const DEFAULT_FILES = {
+      'index.js': `// Welcome to MATRIX CODE Editor
+      console.log('Hello, Matrix!');
+      
+      function greet(name) {
+        return \`Hello, \${name}!\`;
+      }
+      
+      console.log(greet('Neo'));`,
+      'app.js': `// App entry point
+      import { createApp } from 'vue';
+      import App from './App.vue';
+      
+      createApp(App).mount('#app');`,
+      'style.css': `/* Matrix theme */
+      body {
+        background: #0a0a0a;
+        color: #00ff00;
+        font-family: 'JetBrains Mono', monospace;
+      }`
+    };
+
+    let files = {};
+    let currentFile = 'index.js';
+
+    function loadFiles() {
+      try {
+        const saved = localStorage.getItem('matrix-files');
+        if (saved) {
+          files = JSON.parse(saved);
+          // Ensure we have at least one file
+          if (Object.keys(files).length === 0) {
+            files = { ...DEFAULT_FILES };
+          }
+        } else {
+          files = { ...DEFAULT_FILES };
+        }
+        // Merge defaults if some are missing
+        Object.keys(DEFAULT_FILES).forEach(key => {
+          if (!files[key]) files[key] = DEFAULT_FILES[key];
+        });
+      } catch {
+        files = { ...DEFAULT_FILES };
+      }
+      saveFiles();
+    }
+
+    function saveFiles() {
+      localStorage.setItem('matrix-files', JSON.stringify(files));
+    }
+
+    function getFileNames() {
+      return Object.keys(files);
+    }
+
+    // ============================================================
+    // 2. FILE TREE RENDER
+    // ============================================================
+    function renderFileTree() {
+      const container = document.getElementById('fileTree');
+      const names = getFileNames().sort();
+      let html = '';
+      // Simple folder grouping by first letter (demo)
+      const groups = {};
+      names.forEach(name => {
+        const prefix = name[0]?.toUpperCase() || '#';
+        if (!groups[prefix]) groups[prefix] = [];
+        groups[prefix].push(name);
+      });
+
+      Object.keys(groups).sort().forEach(prefix => {
+        html += `<div class="folder-item">📁 ${prefix}</div>`;
+        html += `<div class="folder-children">`;
+        groups[prefix].forEach(name => {
+          const active = name === currentFile ? 'active' : '';
+          html += `
+            <div class="file-item ${active}" data-file="${name}">
+              <span class="icon">${name.endsWith('.js') ? '📄' : name.endsWith('.css') ? '🎨' : '📄'}</span>
+              <span class="name">${name}</span>
+              <span class="actions">
+                <button class="rename-btn" data-file="${name}">✏️</button>
+                <button class="delete-btn" data-file="${name}">🗑️</button>
+              </span>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      });
+
+      container.innerHTML = html;
+
+      // Click to open file
+      container.querySelectorAll('.file-item').forEach(el => {
+        el.addEventListener('click', function(e) {
+          if (e.target.closest('.actions')) return;
+          const name = this.dataset.file;
+          openFile(name);
+        });
+      });
+
+      // Delete file
+      container.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const name = this.dataset.file;
+          if (confirm(`Delete "${name}"?`)) {
+            deleteFile(name);
+          }
+        });
+      });
+
+      // Rename file
+      container.querySelectorAll('.rename-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const oldName = this.dataset.file;
+          const newName = prompt('Rename to:', oldName);
+          if (newName && newName !== oldName) {
+            renameFile(oldName, newName);
+          }
+        });
+      });
+    }
+
+    // ============================================================
+    // 3. EDITOR TABS
+    // ============================================================
+    function renderTabs() {
+      const container = document.getElementById('editorTabs');
+      const names = getFileNames();
+      let html = '';
+      names.forEach(name => {
+        const active = name === currentFile ? 'active' : '';
+        html += `
+          <div class="tab ${active}" data-file="${name}">
+            ${name}
+            <span class="close" data-file="${name}">✕</span>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+
+      // Click tab to switch
+      container.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', function(e) {
+          if (e.target.closest('.close')) return;
+          const name = this.dataset.file;
+          openFile(name);
+        });
+      });
+
+      // Close tab
+      container.querySelectorAll('.close').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const name = this.dataset.file;
+          if (getFileNames().length <= 1) {
+            alert('Cannot close the last file.');
+            return;
+          }
+          // Don't delete, just remove from UI? Actually we'll delete.
+          if (confirm(`Close "${name}"? (File will be deleted)`)) {
+            deleteFile(name);
+          }
+        });
+      });
+    }
+
+    // ============================================================
+    // 4. MONACO EDITOR
+    // ============================================================
+    let editor = null;
+
+    function initEditor() {
+      require.config({
+        paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.39.0/min/vs' }
+      });
+
+      require(['vs/editor/editor.main'], function() {
+        const container = document.getElementById('editorContainer');
+        if (!container) return;
+
+        editor = monaco.editor.create(container, {
+          value: files[currentFile] || '// Select a file',
+          language: getLanguage(currentFile),
+          theme: 'vs-dark',
+          automaticLayout: true,
+          fontSize: 14,
+          fontFamily: 'JetBrains Mono, Cascadia Code, monospace',
+          minimap: { enabled: true },
+          scrollbar: {
+            vertical: 'visible',
+            horizontal: 'visible'
+          },
+          tabSize: 2,
+          insertSpaces: true,
+          lineNumbers: 'on',
+          renderWhitespace: 'selection'
+        });
+
+        // Save on change
+        editor.onDidChangeModelContent(() => {
+          if (editor && currentFile) {
+            files[currentFile] = editor.getValue();
+            saveFiles();
+          }
+        });
+
+        // Update cursor position
+        editor.onDidChangeCursorPosition((e) => {
+          const line = e.position.lineNumber;
+          const col = e.position.column;
+          document.querySelector('.status-bar .left span:nth-child(2)').textContent =
+            `📍 Line ${line}, Col ${col}`;
+        });
+      });
+    }
+
+    function getLanguage(filename) {
+      const ext = filename.split('.').pop().toLowerCase();
+      const map = {
+        'js': 'javascript',
+        'jsx': 'javascript',
+        'ts': 'typescript',
+        'vue': 'html',
+        'html': 'html',
+        'css': 'css',
+        'json': 'json',
+        'md': 'markdown',
+        'py': 'python',
+        'java': 'java',
+        'cpp': 'cpp',
+        'c': 'c',
+        'go': 'go'
+      };
+      return map[ext] || 'plaintext';
+    }
+
+    // ============================================================
+    // 5. FILE OPERATIONS
+    // ============================================================
+    function openFile(name) {
+      if (!files[name]) {
+        // Create if doesn't exist
+        files[name] = '';
+        saveFiles();
+      }
+      currentFile = name;
+      // Update UI
+      renderTabs();
+      renderFileTree();
+      // Update editor content
+      if (editor) {
+        const value = files[name] || '';
+        editor.setValue(value);
+        monaco.editor.setModelLanguage(editor.getModel(), getLanguage(name));
+      }
+      // Update status bar language
+      const lang = getLanguage(name);
+      document.querySelector('.status-bar .lang').textContent =
+        lang.charAt(0).toUpperCase() + lang.slice(1);
+    }
+
+    function deleteFile(name) {
+      if (!files[name]) return;
+      delete files[name];
+      saveFiles();
+      const names = getFileNames();
+      if (names.length === 0) {
+        // Create a default file
+        files['index.js'] = '// Welcome to MATRIX CODE';
+        saveFiles();
+      }
+      if (currentFile === name) {
+        currentFile = names.length > 0 ? names[0] : 'index.js';
+      }
+      renderTabs();
+      renderFileTree();
+      if (editor && files[currentFile]) {
+        editor.setValue(files[currentFile]);
+        monaco.editor.setModelLanguage(editor.getModel(), getLanguage(currentFile));
+      }
+    }
+
+    function renameFile(oldName, newName) {
+      if (files[newName]) {
+        alert('File already exists!');
+        return;
+      }
+      files[newName] = files[oldName];
+      delete files[oldName];
+      saveFiles();
+      if (currentFile === oldName) {
+        currentFile = newName;
+      }
+      renderTabs();
+      renderFileTree();
+      if (editor && files[currentFile]) {
+        editor.setValue(files[currentFile]);
+        monaco.editor.setModelLanguage(editor.getModel(), getLanguage(currentFile));
+      }
+    }
+
+    function createNewFile() {
+      const name = prompt('Enter file name (with extension):');
+      if (!name) return;
+      if (files[name]) {
+        alert('File already exists!');
+        return;
+      }
+      files[name] = '';
+      saveFiles();
+      openFile(name);
+    }
+
+    // ============================================================
+    // 6. TERMINAL & OUTPUT
+    // ============================================================
+    function logToPanel(message, type = 'info') {
+      const body = document.getElementById('panelBody');
+      const line = document.createElement('div');
+      line.className = `output-line ${type}`;
+      line.textContent = message;
+      body.appendChild(line);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function clearPanel() {
+      const body = document.getElementById('panelBody');
+      body.innerHTML = '';
+    }
+
+    function runCode() {
+      const code = editor ? editor.getValue() : '';
+      if (!code) {
+        logToPanel('⚠️ No code to run.', 'error');
+        return;
+      }
+      logToPanel('▶️ Running code...', 'info');
+      try {
+        // Capture console.log
+        let logs = [];
+        const originalLog = console.log;
+        console.log = function(...args) {
+          logs.push(args.join(' '));
+          originalLog.apply(console, args);
+        };
+
+        // Execute in a sandbox (with safe eval)
+        const result = new Function(`
+          try {
+            ${code}
+            return '✅ Execution completed successfully.';
+          } catch (e) {
+            return '❌ Error: ' + e.message;
+          }
+        `)();
+
+        console.log = originalLog;
+
+        if (logs.length > 0) {
+          logs.forEach(msg => logToPanel('> ' + msg, 'success'));
+        }
+        logToPanel(result, result.includes('Error') ? 'error' : 'success');
+        logToPanel('───────────────────────────', 'info');
+      } catch (e) {
+        logToPanel('❌ Execution error: ' + e.message, 'error');
+      }
+    }
+
+    // ============================================================
+    // 7. TERMINAL FILE LINKS
+    // ============================================================
+    // Clicking on file paths in terminal opens them
+    document.addEventListener('click', function(e) {
+      const link = e.target.closest('.file-link');
+      if (link) {
+        const file = link.dataset.file;
+        if (file && files[file]) {
+          openFile(file);
+        }
+      }
+    });
+
+    // ============================================================
+    // 8. UI CONTROLS
+    // ============================================================
+    // Activity bar toggle
+    document.querySelectorAll('.activity-bar .icon[data-panel]').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const panel = this.dataset.panel;
+        // Toggle sidebar for explorer
+        if (panel === 'explorer') {
+          const sidebar = document.getElementById('sidebar');
+          sidebar.classList.toggle('open');
+          this.classList.toggle('active');
+        }
+        // Terminal
+        if (panel === 'terminal') {
+          const bottom = document.getElementById('bottomPanel');
+          bottom.classList.toggle('open');
+          this.classList.toggle('active');
+        }
+      });
+    });
+
+    // Terminal toggle from status bar
+    document.getElementById('terminalToggle').addEventListener('click', function() {
+      const bottom = document.getElementById('bottomPanel');
+      bottom.classList.toggle('open');
+      this.classList.toggle('active');
+    });
+
+    // Close panel
+    document.getElementById('closePanel').addEventListener('click', function() {
+      const bottom = document.getElementById('bottomPanel');
+      bottom.classList.remove('open');
+      document.getElementById('terminalToggle').classList.remove('active');
+    });
+
+    // New file
+    document.getElementById('newFileBtn').addEventListener('click', createNewFile);
+
+    // Run button
+    document.getElementById('runBtn').addEventListener('click', runCode);
+
+    // Panel tabs
+    document.querySelectorAll('.bottom-panel .panel-header .tabs button').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.bottom-panel .panel-header .tabs button').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        // Could switch content, but we keep it as terminal/output combined
+      });
+    });
+
+    // ============================================================
+    // 9. KEYBOARD SHORTCUTS
+    // ============================================================
+    document.addEventListener('keydown', (e) => {
+      // Ctrl+S = Save
+      if (e.ctrlKey && e.key === 's') {
+        e.preventDefault();
+        if (editor && currentFile) {
+          files[currentFile] = editor.getValue();
+          saveFiles();
+          logToPanel('✅ File saved: ' + currentFile, 'success');
+        }
+      }
+      // Ctrl+R = Run
+      if (e.ctrlKey && e.key === 'r') {
+        e.preventDefault();
+        runCode();
+      }
+      // Ctrl+N = New file
+      if (e.ctrlKey && e.key === 'n') {
+        e.preventDefault();
+        createNewFile();
+      }
+      // Ctrl+` = Toggle terminal
+      if (e.ctrlKey && e.key === '`') {
+        e.preventDefault();
+        document.getElementById('terminalToggle').click();
+      }
+    });
+
+    // ============================================================
+    // 10. INIT
+    // ============================================================
+    loadFiles();
+    currentFile = getFileNames()[0] || 'index.js';
+    // Ensure current file exists
+    if (!files[currentFile]) {
+      files[currentFile] = '// Welcome to MATRIX CODE';
+      saveFiles();
+    }
+    renderFileTree();
+    renderTabs();
+    initEditor();
+
+    // Set initial status
+    document.querySelector('.status-bar .lang').textContent = 'JavaScript';
+    document.querySelector('.status-bar .left span:nth-child(2)').textContent = '📍 Line 1, Col 1';
+
+    // Log initial message
+    logToPanel('🚀 MATRIX CODE Editor loaded.', 'success');
+    logToPanel('📁 Files: ' + getFileNames().join(', '), 'info');
+    logToPanel('💡 Ctrl+S to save, Ctrl+R to run, Ctrl+` to toggle terminal', 'info');
+
+    console.log('💻 MATRIX CODE Editor ready.');
+  </script>
+
+</body>
+</html>

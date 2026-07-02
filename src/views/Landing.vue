@@ -4,6 +4,16 @@
     <div class="content">
       <h1 class="glitch">MATRIX 11</h1>
       <button class="enter" @click="$router.push('/editor')">› ENTER ‹</button>
+      <div class="landing-card">
+        <h2>Download your matrix workspace</h2>
+        <p>Open the editor, create or import files, then use the Download button to export your code as a file.</p>
+        <ul>
+          <li>Step 1: Enter the app.</li>
+          <li>Step 2: Import files from your PC or create new ones.</li>
+          <li>Step 3: Edit and run code.</li>
+          <li>Step 4: Use Download to save your current file.</li>
+        </ul>
+      </div>
     </div>
   </div>
 </template>
@@ -49,7 +59,7 @@ onMounted(() => {
 canvas { display: block; position: absolute; top: 0; left: 0; }
 .content {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  text-align: center; z-index: 10; pointer-events: none;
+  text-align: center; z-index: 10; pointer-events: auto;
 }
 .glitch {
   font-size: 80px; font-weight: 900; color: #0f0;

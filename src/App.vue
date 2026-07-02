@@ -3,5 +3,5 @@
 </template>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
-html,body,#app { height:100%; background:var(--bg-primary); color:var(--text-primary); }
+html,body,#app { height:100%; width:100%; overflow:hidden; background:var(--bg-primary); color:var(--text-primary); }
 </style>
